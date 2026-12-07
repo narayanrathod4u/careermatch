@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: careermatch-backend
+
+server:
+  port: 8080
