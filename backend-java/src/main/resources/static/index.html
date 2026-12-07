@@ -3,112 +3,257 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7fb">
-    <title>CareerMatch API</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            color: #172033;
-            background: #f5f7fb;
-        }
-
-        body {
-            box-sizing: border-box;
-            display: grid;
-            min-height: 100vh;
-            margin: 0;
-            padding: 24px;
-            place-items: center;
-        }
-
-        main {
-            width: min(100%, 560px);
-            padding: 36px;
-            border: 1px solid #e1e6ef;
-            border-radius: 16px;
-            background: #fff;
-            box-shadow: 0 16px 40px rgb(23 32 51 / 8%);
-        }
-
-        h1 {
-            margin: 0 0 8px;
-            font-size: clamp(1.7rem, 5vw, 2.2rem);
-        }
-
-        p {
-            color: #536078;
-            line-height: 1.6;
-        }
-
-        .status {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-top: 12px;
-            padding: 8px 12px;
-            border-radius: 999px;
-            background: #eef2f8;
-            color: #44516a;
-            font-weight: 600;
-        }
-
-        .status::before {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: currentColor;
-            content: "";
-        }
-
-        .status[data-state="up"] {
-            background: #e8f7ef;
-            color: #147a43;
-        }
-
-        .status[data-state="down"] {
-            background: #fff0ef;
-            color: #b42318;
-        }
-
-        code {
-            padding: 2px 6px;
-            border-radius: 4px;
-            background: #f0f3f8;
-        }
-
-        a {
-            color: #3156c8;
-        }
-    </style>
+    <meta name="theme-color" content="#f6f7f4">
+    <meta name="description" content="Find thoughtful career opportunities with CareerMatch. Search roles, explore companies, and save jobs for later.">
+    <title>CareerMatch — Find work that fits</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
 </head>
 <body>
-<main>
-    <h1>CareerMatch API</h1>
-    <p>The backend is running. Use the health endpoint to check service availability.</p>
-    <div id="service-status" class="status" data-state="checking" role="status" aria-live="polite">
-        Checking service…
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+    <div class="header-inner">
+        <a class="brand" href="/" aria-label="CareerMatch home">
+            <span class="brand-symbol" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none">
+                    <path d="M5 16.3 12.1 23 27 8" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="2"/>
+                </svg>
+            </span>
+            <span>career<span class="brand-light">match</span></span>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+            <a class="nav-link nav-link--active" href="#open-roles">Find a job</a>
+            <a class="nav-link" href="#how-it-works">How it works</a>
+        </nav>
+        <div class="header-actions">
+            <span class="api-indicator" id="api-indicator" data-state="checking" role="status">
+                <span class="api-indicator-dot" aria-hidden="true"></span>
+                <span id="api-status-text">Connecting</span>
+            </span>
+            <button class="button button--quiet header-saved" id="saved-toggle" type="button" aria-pressed="false">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.75h10v13L10 13.5l-5 3.25v-13Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                Saved <span class="saved-count" id="saved-count">0</span>
+            </button>
+            <a class="button button--primary header-cta" href="#open-roles">Explore jobs <span aria-hidden="true">↗</span></a>
+        </div>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation">
+            <span></span><span></span><span></span>
+        </button>
     </div>
-    <p>Health endpoint: <a href="/api/health"><code>/api/health</code></a></p>
-</main>
-<script>
-    const status = document.getElementById("service-status");
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation" hidden>
+        <a href="#open-roles">Find a job</a>
+        <a href="#how-it-works">How it works</a>
+        <button id="mobile-saved-toggle" type="button">View saved jobs</button>
+    </nav>
+</header>
 
-    fetch("/api/health")
-        .then((response) => {
-            if (!response.ok) {
-                throw new Error("Health check failed");
-            }
-            return response.json();
-        })
-        .then((health) => {
-            status.dataset.state = health.status === "UP" ? "up" : "down";
-            status.textContent = health.status === "UP" ? "Service is healthy" : "Service is unavailable";
-        })
-        .catch(() => {
-            status.dataset.state = "down";
-            status.textContent = "Unable to reach the service";
-        });
-</script>
+<main id="main-content">
+    <section class="hero-shell" aria-labelledby="hero-title">
+        <div class="hero">
+            <div class="hero-decoration hero-decoration--one" aria-hidden="true"></div>
+            <div class="hero-decoration hero-decoration--two" aria-hidden="true"></div>
+            <div class="hero-content">
+                <p class="eyebrow hero-eyebrow"><span class="eyebrow-line"></span> A more human way to job search</p>
+                <h1 id="hero-title">Find work that<br><span>feels like you.</span></h1>
+                <p class="hero-copy">Good work changes everything. Find a role that fits your strengths, your life, and where you want to go next.</p>
+                <form class="search-panel" id="search-form" role="search">
+                    <div class="search-field search-field--role" id="role-search-field">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                        <label class="sr-only" for="role-search">Job title or keyword</label>
+                        <input id="role-search" name="role" type="search" placeholder="Job title, skill, or company"
+                            autocomplete="off" aria-autocomplete="list" aria-controls="career-search-suggestions" aria-expanded="false">
+                        <div class="search-suggestions" id="career-search-suggestions" role="listbox"
+                            aria-label="Career suggestions" hidden></div>
+                    </div>
+                    <span class="search-divider" aria-hidden="true"></span>
+                    <div class="search-field search-field--location" id="location-search-field">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10.1c0 5.2-7 11-7 11s-7-5.8-7-11a7 7 0 1 1 14 0Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                        <label class="sr-only" for="location-search">Location</label>
+                        <input id="location-search" name="location" type="search" placeholder="City or remote"
+                            autocomplete="off" aria-autocomplete="list" aria-controls="location-search-suggestions" aria-expanded="false">
+                        <div class="search-suggestions" id="location-search-suggestions" role="listbox"
+                            aria-label="Location suggestions" hidden></div>
+                    </div>
+                    <button class="button button--lime search-button" type="submit">
+                        Search jobs <span aria-hidden="true">→</span>
+                    </button>
+                </form>
+                <div class="hero-footnote">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span>Thoughtful opportunities for your next chapter</span>
+                </div>
+                <datalist id="industry-suggestions"></datalist>
+            </div>
+            <div class="hero-aside" aria-hidden="true">
+                <div class="orbit orbit--outer"></div>
+                <div class="orbit orbit--inner"></div>
+                <div class="hero-note">
+                    <span class="hero-note-icon">✳</span>
+                    <span class="hero-note-label">Your next move</span>
+                    <span class="hero-note-title">Starts with a<br>better match.</span>
+                    <span class="hero-note-caption">Less scrolling. More possibility.</span>
+                </div>
+                <span class="floating-star floating-star--one">✳</span>
+                <span class="floating-star floating-star--two">✦</span>
+                <span class="floating-star floating-star--three">✳</span>
+            </div>
+        </div>
+        <div class="hero-bottom">
+            <span class="hero-bottom-label">A little more you in your next role.</span>
+            <span class="hero-bottom-note" id="listing-source">Loading current listings…</span>
+        </div>
+    </section>
+
+    <section class="discovery-section content-width" id="open-roles" aria-labelledby="jobs-title">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow section-eyebrow">The right opportunity is out there</p>
+                <h2 id="jobs-title">Roles worth a closer look<span class="heading-period">.</span></h2>
+                <p class="section-subtitle">A considered collection of roles to get your search moving.</p>
+            </div>
+            <span class="demo-label" id="listing-source-badge"><span aria-hidden="true">✳</span> Loading listings</span>
+        </div>
+        <div class="quick-searches" aria-label="Popular job searches">
+            <span class="quick-search-label">Popular:</span>
+            <button class="search-chip" type="button" data-query="Product Designer">Product Designer</button>
+            <button class="search-chip" type="button" data-query="Frontend Engineer">Frontend Engineer</button>
+            <button class="search-chip" type="button" data-query="Remote">Remote</button>
+            <button class="search-chip" type="button" data-query="Marketing">Marketing</button>
+        </div>
+
+        <div class="jobs-layout">
+            <aside class="filter-panel" aria-label="Filter job listings">
+                <div class="filter-heading">
+                    <h3>Refine your search</h3>
+                    <button class="text-button" id="clear-filters" type="button">Clear all</button>
+                </div>
+                <label class="filter-label" for="category-filter">Profession or field</label>
+                <input class="filter-select" id="category-filter" type="search" list="industry-suggestions" placeholder="Any profession or field">
+
+                <div class="filter-group" id="workplace-filters">
+                    <h4>Work style</h4>
+                    <label class="check-row"><input id="remote-filter" type="checkbox"><span class="custom-check" aria-hidden="true"></span><span>Remote friendly</span></label>
+                    <label class="check-row"><input type="checkbox" name="workplace" value="Hybrid"><span class="custom-check" aria-hidden="true"></span><span>Hybrid</span></label>
+                    <label class="check-row"><input type="checkbox" name="workplace" value="On-site"><span class="custom-check" aria-hidden="true"></span><span>On-site</span></label>
+                </div>
+
+                <div class="filter-group" id="experience-filters">
+                    <h4>Experience</h4>
+                    <label class="check-row"><input type="checkbox" name="experience" value="Entry"><span class="custom-check" aria-hidden="true"></span><span>Early career</span></label>
+                    <label class="check-row"><input type="checkbox" name="experience" value="Mid"><span class="custom-check" aria-hidden="true"></span><span>Mid-level</span></label>
+                    <label class="check-row"><input type="checkbox" name="experience" value="Senior"><span class="custom-check" aria-hidden="true"></span><span>Senior</span></label>
+                </div>
+
+                <div class="filter-note">
+                    <span class="filter-note-icon" aria-hidden="true">✳</span>
+                    <p><strong>Worldwide search</strong><br>Search across Adzuna’s supported markets. Listings vary by country and source availability.</p>
+                </div>
+            </aside>
+
+            <div class="results-column">
+                <div class="results-toolbar">
+                    <p class="results-count" id="results-count" aria-live="polite"></p>
+                    <label class="sort-control">
+                        <span>Sort by</span>
+                        <select id="sort-select" aria-label="Sort job listings">
+                            <option value="recommended">Recommended</option>
+                            <option value="newest">Most recent</option>
+                            <option value="salary" hidden>Highest salary</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="job-list" id="job-list"></div>
+                <div class="error-state" id="error-state" role="alert" hidden>
+                    <span class="empty-icon" aria-hidden="true">!</span>
+                    <h3>We couldn’t load the opportunities</h3>
+                    <p id="error-message">Check that the application and database are running, then try again.</p>
+                    <button class="button button--outline" id="retry-jobs" type="button">Try again</button>
+                </div>
+                <div class="empty-state" id="empty-state" hidden>
+                    <span class="empty-icon" aria-hidden="true">⌕</span>
+                    <h3>No roles found just yet</h3>
+                    <p id="empty-message">Try a different title, location, or filter to see more possibilities.</p>
+                    <button class="button button--outline" id="empty-clear" type="button">Reset search</button>
+                </div>
+                <div class="load-more-wrap" id="load-more-wrap" hidden>
+                    <button class="button button--outline" id="load-more" type="button">Load more roles <span aria-hidden="true">↓</span></button>
+                </div>
+                <p class="results-footnote" id="listing-notice">Connecting to the job listing source…</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="career-catalog content-width" id="career-catalog" aria-labelledby="career-catalog-title">
+        <div class="career-catalog-heading">
+            <div>
+                <p class="eyebrow section-eyebrow">Explore more possibilities</p>
+                <h2 id="career-catalog-title">Career and skills catalog<span class="heading-period">.</span></h2>
+                <p class="section-subtitle">Browse searchable industries, job titles, skills, experience levels, employment types, and work styles. Catalog entries are not job vacancies.</p>
+            </div>
+            <span class="career-catalog-count" id="career-catalog-count">Loading catalog…</span>
+        </div>
+        <label class="career-catalog-filter" for="career-catalog-search">
+            <span>Find a field, role, skill, or work option</span>
+            <input id="career-catalog-search" type="search" placeholder="Search the catalog">
+        </label>
+        <div class="career-catalog-groups" id="career-catalog-groups" aria-live="polite"></div>
+        <p class="career-catalog-error" id="career-catalog-error" role="alert" hidden></p>
+    </section>
+
+    <section class="how-section" id="how-it-works" aria-labelledby="how-title">
+        <div class="how-inner content-width">
+            <div class="how-intro">
+                <p class="eyebrow section-eyebrow">A search that feels like yours</p>
+                <h2 id="how-title">Your next chapter,<br>in three small steps.</h2>
+                <p>Finding a great role shouldn’t feel like a full-time job. Start with what matters to you and take it one step at a time.</p>
+                <a class="how-link" href="#open-roles">Explore current listings <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="steps-list">
+                <article class="step-card">
+                    <span class="step-number">01</span>
+                    <div><h3>Start with your kind of work</h3><p>Search by role, skill, or the work you want to do next.</p></div>
+                    <span class="step-decoration" aria-hidden="true">⌕</span>
+                </article>
+                <article class="step-card">
+                    <span class="step-number">02</span>
+                    <div><h3>Find the fit that feels right</h3><p>Filter by location, work style, and where you are in your career.</p></div>
+                    <span class="step-decoration" aria-hidden="true">✳</span>
+                </article>
+                <article class="step-card">
+                    <span class="step-number">03</span>
+                    <div><h3>Keep your favorites close</h3><p>Save interesting roles here in your browser and come back when you’re ready.</p></div>
+                    <span class="step-decoration" aria-hidden="true">♡</span>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="closing-cta content-width" aria-labelledby="closing-title">
+        <div class="closing-mark" aria-hidden="true">✳</div>
+        <div><p class="eyebrow">Your next move can feel different</p><h2 id="closing-title">Make room for work that works for you.</h2></div>
+        <a class="button button--lime" href="#open-roles">Find your next role <span aria-hidden="true">→</span></a>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="footer-inner content-width">
+        <a class="brand brand--footer" href="/" aria-label="CareerMatch home">
+            <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M5 16.3 12.1 23 27 8" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="2"/></svg></span>
+            <span>career<span class="brand-light">match</span></span>
+        </a>
+        <p>Made for the next step in your story.</p>
+        <span class="footer-note">Designed by Narayan Rathod · Software Developer · © <span id="copyright-year"></span> CareerMatch</span>
+    </div>
+</footer>
+
+<dialog class="job-dialog" id="job-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-top">
+        <span class="company-mark dialog-company-mark" id="dialog-company-mark" aria-hidden="true"></span>
+        <button class="dialog-close" id="dialog-close" type="button" aria-label="Close job details">×</button>
+    </div>
+    <div id="dialog-content"></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -1,5 +1,0 @@
-# Created at 2026-12-07T12:05:11.271
-Boot Manifest-JAR contains absolute paths in classpath 'D:\careermatch\backend-java\target\test-classes'
-Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
-'other' has different root
-

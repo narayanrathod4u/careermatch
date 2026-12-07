@@ -3,10 +3,35 @@
 ## Current runnable application
 
 The implemented application in this workspace is the Spring Boot backend in
-`backend-java`. It serves a small status page at `/` and a JSON health endpoint
-at `/api/health`. The `backend-python` and `frontend` directories currently
-contain no source files or package manifests, and `database` is empty; those
-components are not implemented or started by the backend.
+`backend-java`. It serves the CareerMatch job-discovery demo at `/` and its
+frontend assets directly, without a separate frontend build. Saved jobs and
+cached listing details use a local, file-backed H2 database. Liquibase creates
+the schema and inserts illustrative sample roles automatically on first start.
+
+When Adzuna credentials are configured, search calls its live job-search API
+across the configured supported markets. Search by profession, skill, company,
+location, description, or listed skills; database-backed sample search covers
+those same text fields. Results link to the original Adzuna listing for applications.
+Adzuna's results are not exhaustive of every vacancy or every country. Without
+credentials, the site explicitly identifies its six illustrative database
+roles as samples.
+
+Liquibase also seeds a career catalog in the same H2 SQL database. It includes
+the requested industry categories, role titles, skills, experience levels,
+employment types, and work styles. The site exposes these as autocomplete and
+browsable search suggestions; catalog entries are not represented as active
+vacancies.
+
+Saved jobs are associated with a browser-generated visitor ID; this is not
+authentication. The local demo application form remains available for sample
+roles only. It validates email and phone numbers and stores the applicant name,
+email, phone, optional portfolio and cover letter, and optional PDF CV in the
+file-backed H2 SQL database. The CV is stored as a BLOB. This local database is
+not encrypted. Do not enter real personal information or expose the demo to a
+public or shared network.
+
+The `backend-python` and `frontend` directories currently contain no source
+files or package manifests.
 
 ## Requirements
 
@@ -27,16 +52,58 @@ From the repository root in PowerShell:
 ```
 
 The script selects Java 25 (even if an older Java is earlier on `PATH`) and
-starts Spring Boot on port 8080. Open:
+starts Spring Boot on port 8080. The application opens or creates the H2
+database at `database/careermatch.mv.db` and applies pending Liquibase
+migrations automatically. Open:
 
-- http://localhost:8080/ — backend status page
-- http://localhost:8080/api/health — backend health JSON
+- http://localhost:8080/ — CareerMatch
+- http://localhost:8080/api/health — service and database health (`UP` when
+  the database is reachable)
+- http://localhost:8080/api/jobs — sample job search API
+- http://localhost:8080/api/career-catalog — database-backed career catalog
+
+## Enable live job listings
+
+Create an Adzuna API account to obtain an app ID and app key. In PowerShell,
+set them for the current terminal session before starting the application:
+
+```powershell
+$env:ADZUNA_APP_ID = "your-app-id"
+$env:ADZUNA_APP_KEY = "your-app-key"
+.\run.cmd
+```
+
+Do not commit these values or paste the app key into chat. The default market
+set is `au,at,be,br,ca,de,es,fr,gb,in,it,mx,nl,nz,pl,ru,sg,za,us`. Override it
+with comma-separated Adzuna country codes using `ADZUNA_COUNTRIES`. The global
+search makes requests to each configured market; availability and coverage are
+limited to Adzuna's data and supported countries. Live listings retain their
+original source link and are cached locally for saved-job details.
 
 To run the backend tests instead:
 
 ```powershell
 .\run.cmd test
 ```
+
+## API overview
+
+- `GET /api/jobs` — search roles; supports `query`, `location`, `category`,
+  `sort`, `page`, and `size`. Database-backed keyword search includes listed
+  skills, full descriptions, experience, employment type, and work style.
+  Live listings search across configured Adzuna markets; workplace and
+  experience filters are available for sample data only.
+- `GET /api/career-catalog` — list database-seeded industries, job titles,
+  skills, experience levels, employment types, and work styles for browsing
+  and search suggestions.
+- `GET /api/jobs/{jobId}` — role details.
+- `GET /api/saved-jobs` — list saved roles; requires the `X-Visitor-Id` header.
+- `PUT /api/saved-jobs/{jobId}` and `DELETE /api/saved-jobs/{jobId}` — save or
+  remove a role for that visitor ID.
+- `POST /api/jobs/{jobId}/applications` — validate and store a demo application
+  for sample roles only. Accepts JSON without a CV or multipart form data with
+  an optional PDF CV (maximum 5 MB); email and phone are required. Live role
+  applications must be made through the original listing link.
 
 You can also run Maven commands directly from the backend directory after
 setting `JAVA_HOME` to JDK 25:

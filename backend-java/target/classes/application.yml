@@ -1,6 +1,27 @@
 spring:
   application:
     name: careermatch-backend
+  datasource:
+    url: jdbc:h2:file:../database/careermatch;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+careermatch:
+  adzuna:
+    app-id: ${ADZUNA_APP_ID:}
+    app-key: ${ADZUNA_APP_KEY:}
+    countries: ${ADZUNA_COUNTRIES:au,at,be,br,ca,de,es,fr,gb,in,it,mx,nl,nz,pl,ru,sg,za,us}
 
 server:
   port: 8080
