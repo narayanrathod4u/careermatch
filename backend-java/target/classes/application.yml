@@ -18,6 +18,9 @@ spring:
       max-request-size: 6MB
 
 careermatch:
+  ai:
+    base-url: ${CAREERMATCH_AI_BASE_URL:http://127.0.0.1:8001}
+    api-key: ${CAREERMATCH_AI_API_KEY:}
   adzuna:
     app-id: ${ADZUNA_APP_ID:}
     app-key: ${ADZUNA_APP_KEY:}

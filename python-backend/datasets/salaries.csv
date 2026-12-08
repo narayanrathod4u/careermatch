@@ -1,0 +1,11 @@
+job_title,country,currency,salary_low,salary_high
+Software Engineer,India,INR,500000,1800000
+Python Developer,India,INR,400000,1600000
+Java Developer,India,INR,450000,1700000
+Data Scientist,India,INR,600000,2200000
+Cloud Engineer,India,INR,550000,2000000
+Cybersecurity Analyst,India,INR,500000,1800000
+Full Stack Developer,India,INR,450000,1900000
+Software Engineer,United States,USD,80000,180000
+Python Developer,United States,USD,85000,170000
+Data Scientist,United States,USD,90000,190000

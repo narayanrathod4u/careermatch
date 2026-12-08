@@ -1,0 +1,22 @@
+category,skill,level
+Technical,Python,Core
+Technical,Java,Core
+Technical,JavaScript,Core
+Technical,TypeScript,Core
+Technical,SQL,Core
+Technical,FastAPI,Framework
+Technical,Spring Boot,Framework
+Technical,React,Framework
+Technical,Node.js,Framework
+Technical,Docker,Tool
+Technical,Kubernetes,Tool
+Technical,AWS,Cloud
+Technical,Azure,Cloud
+Technical,TensorFlow,AI/ML
+Technical,PyTorch,AI/ML
+Technical,Machine Learning,AI/ML
+Technical,Cybersecurity,Security
+Non-Technical,Communication,Soft Skill
+Non-Technical,Leadership,Soft Skill
+Non-Technical,Teamwork,Soft Skill
+Non-Technical,Problem Solving,Soft Skill
