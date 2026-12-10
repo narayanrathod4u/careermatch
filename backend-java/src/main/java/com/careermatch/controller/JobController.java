@@ -36,7 +36,7 @@ public class JobController {
             @RequestParam(required = false) List<String> workplace,
             @RequestParam(required = false) List<String> experience,
             @RequestParam(defaultValue = "recommended") String sort,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         return jobService.search(query, location, category, remoteOnly, workplace, experience, sort, page, size);
     }

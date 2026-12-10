@@ -15,10 +15,9 @@ if errorlevel 1 (
     exit /b 1
 )
 set "PATH=%JAVA_HOME%\bin;%PATH%"
-cd /d "%~dp0backend-java"
 if /I "%~1"=="test" (
-    call mvnw.cmd test
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0run.ps1" -Mode test
 ) else (
-    call mvnw.cmd spring-boot:run
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0run.ps1" -Mode run
 )
 exit /b %ERRORLEVEL%

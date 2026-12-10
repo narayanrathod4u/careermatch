@@ -34,13 +34,19 @@ def validate_resume_upload(upload: UploadFile) -> bytes:
 
 def extract_text_from_resume(filename: str, content: bytes) -> str:
     suffix = filename.lower().rsplit(".", 1)[-1]
-    if suffix == "pdf":
-        reader = PdfReader(BytesIO(content))
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
+    try:
+        if suffix == "pdf":
+            reader = PdfReader(BytesIO(content))
+            return "\n".join(page.extract_text() or "" for page in reader.pages)
 
-    document = Document(BytesIO(content))
-    paragraphs = [paragraph.text for paragraph in document.paragraphs]
-    for table in document.tables:
-        for row in table.rows:
-            paragraphs.append(" ".join(cell.text for cell in row.cells))
-    return "\n".join(paragraphs)
+        document = Document(BytesIO(content))
+        paragraphs = [paragraph.text for paragraph in document.paragraphs]
+        for table in document.tables:
+            for row in table.rows:
+                paragraphs.append(" ".join(cell.text for cell in row.cells))
+        return "\n".join(paragraphs)
+    except Exception as error:
+        raise HTTPException(
+            status_code=400,
+            detail="The resume file could not be parsed. Upload a valid PDF or DOCX file.",
+        ) from error

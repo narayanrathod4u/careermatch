@@ -1,25 +1,20 @@
-# CareerMatch AI Backend — Phase 1
+# CareerMatch AI Backend
 
-This phase adds the Python service foundation, environment-based MySQL
-connectivity, and a health endpoint. Matching, resume analysis, salary
-prediction, and recommendations will be added in later phases.
+The Python service provides job matching, resume analysis, skill-gap analysis,
+salary prediction, and career recommendations.
 
-## Workspace findings
+## How it runs
 
-- The Java service is in `backend-java/` and currently uses a file-backed H2
-  database.
-- An empty `backend-python/` directory skeleton already exists; it was left
-  untouched. This requested service lives in `python-backend/`.
-- No MySQL schema or credentials were found in the workspace. This service does
-  not create tables; the database health check only runs `SELECT 1`.
+The Spring Boot app in `backend-java/` serves the website, public APIs, and
+file-backed H2 application database on port 8080. It starts this Python AI
+service as a private worker on `127.0.0.1:8001` and proxies its routes, so
+browsers and users only need port 8080. AI requests are stateless; the Java
+application is the single source of persistent application data.
 
-## Requirements
+The optional MySQL settings only enable a connection health probe. AI features
+do not require MySQL, and this service does not create or modify MySQL tables.
 
-- Python 3.11 or newer
-- MySQL connection details for an existing database (optional for the initial
-  health endpoint)
-
-## Windows PowerShell setup
+## Setup on Windows
 
 From the repository root:
 
@@ -28,44 +23,33 @@ cd D:\careermatch\python-backend
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and
-`MYSQL_DATABASE` in the local `.env` file only when you have credentials for the
-existing MySQL database. Never commit `.env` or share its secrets.
-
-Start the API:
+Then start the complete application from the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
+cd D:\careermatch
+.\run.cmd
 ```
 
-The Java backend uses port 8080, so the Python service uses port 8001.
+The public AI health route is <http://localhost:8080/api/ai/health>. Direct
+access to the worker on port 8001 is for local service-to-service use only; do
+not expose it to the network.
 
-## Verify the health endpoint
+With no MySQL settings, the AI service reports
+`{"status":"ok","database":"not_configured"}` because the optional database
+probe is not needed for AI requests. A configured but unreachable MySQL
+instance is reported as `unavailable`.
 
-Open Swagger UI at <http://127.0.0.1:8001/docs>. You can run
-`GET /api/ai/health` and `POST /api/ai/match-jobs`.
-Alternatively:
+## Tests
+
+Run both Java and Python test suites from the repository root:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8001/api/ai/health
+.\run.cmd test
 ```
 
-With no MySQL settings, the API responds with HTTP 200 and reports
-`{"status":"degraded","database":"not_configured"}`. With valid settings and a
-reachable MySQL instance, it reports `{"status":"ok","database":"connected"}`.
-An unreachable configured database is reported as `unavailable`; credentials
-and exception details are not returned.
-
-Run the phase tests with:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest
-```
-
-## AI endpoints
+## AI routes
 
 - `POST /api/ai/match-jobs`
 - `POST /api/ai/analyze-resume`
@@ -74,10 +58,6 @@ Run the phase tests with:
 - `POST /api/ai/career-recommendations`
 - `GET /api/ai/health`
 
-Set `AI_API_KEY` and send `X-API-Key` to protect non-health endpoints in
-deployed environments. CORS is disabled unless `CORS_ORIGINS` contains allowed
-browser origins. Server-to-server Java integration does not require CORS.
-
-No browser CORS policy is enabled in this phase because Java-to-Python
-communication is server-to-server. Add an explicit allowlist only if a browser
-will call this API directly.
+Java proxies these routes on port 8080. Set `AI_API_KEY` for the Python worker
+and `CAREERMATCH_AI_API_KEY` to the same value for Java-to-Python requests when
+enabling API-key protection.

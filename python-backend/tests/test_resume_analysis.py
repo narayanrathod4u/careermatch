@@ -39,3 +39,12 @@ def test_resume_endpoint_rejects_non_resume_file():
         files={"file": ("notes.txt", b"not a resume", "text/plain")},
     )
     assert response.status_code == 400
+
+
+def test_resume_endpoint_rejects_malformed_pdf():
+    response = client.post(
+        "/api/ai/analyze-resume",
+        files={"file": ("resume.pdf", b"%PDF-not-a-real-pdf", "application/pdf")},
+    )
+    assert response.status_code == 400
+    assert "could not be parsed" in response.json()["detail"].lower()

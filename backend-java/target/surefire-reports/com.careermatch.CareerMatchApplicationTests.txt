@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.careermatch.CareerMatchApplicationTests
 -------------------------------------------------------------------------------
-Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.133 s -- in com.careermatch.CareerMatchApplicationTests
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.598 s -- in com.careermatch.CareerMatchApplicationTests

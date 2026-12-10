@@ -18,6 +18,7 @@ import org.springframework.util.MultiValueMap;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import com.careermatch.model.Job;
@@ -90,6 +91,21 @@ class CareerMatchApplicationTests {
         assertTrue(response.getBody().toString().contains("Software Developer"));
         assertTrue(response.getBody().toString().contains("Communication Skills"));
         assertTrue(response.getBody().toString().contains("Hybrid"));
+    }
+
+    @Test
+    void invalidRequestParametersAreRejectedClearly() {
+        ResponseEntity<JsonNode> invalidPage = restTemplate.getForEntity(
+                "/api/jobs?page=1001",
+                JsonNode.class);
+        ResponseEntity<JsonNode> invalidVisitorId = restTemplate.exchange(
+                "/api/saved-jobs",
+                HttpMethod.GET,
+                new HttpEntity<>(Map.of(), new HttpHeaders()),
+                JsonNode.class);
+
+        assertEquals(HttpStatus.BAD_REQUEST, invalidPage.getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, invalidVisitorId.getStatusCode());
     }
 
     @Test
@@ -180,9 +196,9 @@ class CareerMatchApplicationTests {
 
         assertEquals(HttpStatus.NO_CONTENT, saved.getStatusCode());
         assertEquals(HttpStatus.OK, list.getStatusCode());
-        assertNotNull(list.getBody());
-        assertEquals(1, list.getBody().path("total").asInt());
-        assertEquals("figma-product-designer", list.getBody().path("items").get(0).path("id").asText());
+        JsonNode listBody = Objects.requireNonNull(list.getBody());
+        assertEquals(1, listBody.path("total").asInt());
+        assertEquals("figma-product-designer", listBody.path("items").get(0).path("id").asText());
         assertEquals(HttpStatus.NO_CONTENT, removed.getStatusCode());
     }
 

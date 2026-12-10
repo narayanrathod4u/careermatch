@@ -21,7 +21,7 @@ public class AdzunaConfiguration {
                 .connectTimeout(Duration.ofSeconds(3))
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(Duration.ofSeconds(6));
+        requestFactory.setReadTimeout(java.util.Objects.requireNonNull(Duration.ofSeconds(6)));
         return builder.requestFactory(requestFactory).build();
     }
 

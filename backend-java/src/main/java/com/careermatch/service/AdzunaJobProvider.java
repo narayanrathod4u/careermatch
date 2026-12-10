@@ -150,6 +150,9 @@ public class AdzunaJobProvider {
         if (cached != null && cached.fetchedAt().plus(CACHE_LIFETIME).isAfter(Instant.now())) {
             return cached.page();
         }
+        if (cached != null) {
+            pageCache.remove(key, cached);
+        }
 
         MarketPage response = requestMarketPage(country, page, what, location);
         pageCache.put(key, new CachedMarketPage(response, Instant.now()));

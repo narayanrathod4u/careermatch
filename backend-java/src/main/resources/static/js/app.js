@@ -119,7 +119,14 @@ async function requestJson(url, options = {}) {
     if (response.status === 204) return null;
 
     const responseText = await response.text();
-    const body = responseText ? JSON.parse(responseText) : null;
+    let body = null;
+    if (responseText) {
+        try {
+            body = JSON.parse(responseText);
+        } catch {
+            body = null;
+        }
+    }
     if (!response.ok) {
         throw new Error(body?.detail || body?.message || `Request failed (${response.status}).`);
     }
@@ -484,6 +491,7 @@ locationAutocomplete.select = selectLocation;
 
 function openJobDetails(job) {
     const id = escapeHtml(job.id);
+    elements.dialogContent.dataset.jobId = job.id;
     const applicationContent = job.sourceUrl
         ? `<a class="button button--primary" href="${escapeHtml(job.sourceUrl)}" target="_blank" rel="noopener noreferrer">Apply on ${escapeHtml(job.sourceName || "the original site")} <span aria-hidden="true">↗</span></a>`
         : `<button class="button button--primary" type="button" data-show-application>Apply for this role <span aria-hidden="true">→</span></button>`;
@@ -611,6 +619,7 @@ async function submitApplication(form) {
             body: requestBody
         });
         feedback.textContent = response.message;
+        feedback.dataset.state = "success";
         form.reset();
     } catch (error) {
         feedback.dataset.state = "error";

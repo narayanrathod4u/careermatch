@@ -11,6 +11,6 @@ def health_check() -> HealthResponse:
     """Report API liveness and the configured MySQL connection state."""
     database_status = check_database_connection()
     return HealthResponse(
-        status="ok" if database_status == "connected" else "degraded",
+        status="degraded" if database_status == "unavailable" else "ok",
         database=database_status,
     )

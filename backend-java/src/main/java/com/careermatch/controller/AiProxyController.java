@@ -2,6 +2,7 @@ package com.careermatch.controller;
 
 import java.util.Map;
 
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,8 +22,13 @@ public class AiProxyController {
         this.aiClientService = aiClientService;
     }
 
+    @GetMapping("/health")
+    public Map<?, ?> health() {
+        return aiClientService.get("/api/ai/health");
+    }
+
     @PostMapping("/match-jobs")
-    public Map<?, ?> matchJobs(@RequestBody Map<String, Object> body) {
+    public Map<?, ?> matchJobs(@RequestBody byte[] body) {
         return aiClientService.post("/api/ai/match-jobs", body);
     }
 
@@ -32,17 +38,17 @@ public class AiProxyController {
     }
 
     @PostMapping("/skill-gap")
-    public Map<?, ?> skillGap(@RequestBody Map<String, Object> body) {
+    public Map<?, ?> skillGap(@RequestBody byte[] body) {
         return aiClientService.post("/api/ai/skill-gap", body);
     }
 
     @PostMapping("/salary-prediction")
-    public Map<?, ?> salaryPrediction(@RequestBody Map<String, Object> body) {
+    public Map<?, ?> salaryPrediction(@RequestBody byte[] body) {
         return aiClientService.post("/api/ai/salary-prediction", body);
     }
 
     @PostMapping("/career-recommendations")
-    public Map<?, ?> careerRecommendations(@RequestBody Map<String, Object> body) {
+    public Map<?, ?> careerRecommendations(@RequestBody byte[] body) {
         return aiClientService.post("/api/ai/career-recommendations", body);
     }
 }

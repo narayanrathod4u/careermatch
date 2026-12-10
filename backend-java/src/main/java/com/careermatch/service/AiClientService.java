@@ -28,13 +28,21 @@ public class AiClientService {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
     }
 
-    public Map<?, ?> post(String path, Object body) {
+    public Map<?, ?> post(String path, byte[] body) {
         try {
             RestClient.RequestBodySpec request = restClient.post().uri(path).contentType(MediaType.APPLICATION_JSON);
             if (!apiKey.isBlank()) {
                 request = request.header("X-API-Key", apiKey);
             }
             return request.body(body).retrieve().body(Map.class);
+        } catch (RestClientException exception) {
+            throw translateError(exception);
+        }
+    }
+
+    public Map<?, ?> get(String path) {
+        try {
+            return restClient.get().uri(path).retrieve().body(Map.class);
         } catch (RestClientException exception) {
             throw translateError(exception);
         }
