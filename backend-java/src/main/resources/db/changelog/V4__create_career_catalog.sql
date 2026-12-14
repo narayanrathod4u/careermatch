@@ -541,4 +541,5 @@ INSERT INTO career_catalog (entry_type, group_name, label) VALUES
 INSERT INTO career_catalog (entry_type, group_name, label) VALUES
 ('work_style', 'Work Styles', 'Remote'),
 ('work_style', 'Work Styles', 'Hybrid'),
-('work_style', 'Work Styles', 'On-Site');
+('work_style', 'Work Styles', 'On-Site'),
+('work_style','Work Styles','Contract');

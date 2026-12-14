@@ -1,0 +1,27 @@
+{
+  "name": "careermatch",
+  "version": "1.0.0",
+  "description": "The implemented application in this workspace is the Spring Boot backend in\r `backend-java`, with the Python AI service in `python-backend`. The Java\r application serves the CareerMatch website and all public APIs on port 8080;\r it starts the Python AI service as a private local worker on port 8001 and\r proxies AI requests. Users and browsers only need the Java application port.\r Saved jobs, applications, job listings, and the career catalog use one local,\r file-backed H2 database. Python AI requests are stateless and do not write to a\r separate database.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "npm run test:e2e",
+    "test:e2e": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/narayanrathod4u/careermatch.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/narayanrathod4u/careermatch/issues"
+  },
+  "homepage": "https://github.com/narayanrathod4u/careermatch#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

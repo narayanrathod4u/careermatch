@@ -140,8 +140,8 @@ public class AdzunaJobProvider {
         List<JobResponse> items = pageJobs.stream().map(JobResponse::from).toList();
         boolean hasMore = firstResult + pageJobs.size() < total;
         String notice = "Live job listings from Adzuna across " + properties.countries().size()
-                + " supported markets. Coverage and availability depend on Adzuna; listings open at their source.";
-        return new JobSearchResponse(items, page, pageSize, total, hasMore, "adzuna", notice);
+                + " supported markets, searched within 25 miles of the requested location. Coverage and availability depend on Adzuna; listings open at their source.";
+        return new JobSearchResponse(items, page, pageSize, total, hasMore, "adzuna", false, notice);
     }
 
     private MarketPage getMarketPage(String country, int page, String what, String location) {
@@ -169,6 +169,7 @@ public class AdzunaJobProvider {
                 .queryParam("app_key", properties.appKey())
                 .queryParam("results_per_page", PROVIDER_PAGE_SIZE)
                 .queryParam("sort_by", "date")
+                .queryParam("distance", 25)
                 .queryParam("content-type", "application/json")
                 .queryParamIfPresent("what", what.isBlank() ? java.util.Optional.empty() : java.util.Optional.of(what))
                 .queryParamIfPresent("where", normalize(location).isBlank()

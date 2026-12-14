@@ -53,6 +53,35 @@ def test_match_jobs_ranks_best_skill_match_first():
     assert body["recommendations"][0]["id"] == "job-1"
     assert body["recommendations"][0]["compatibility_score"] > body["recommendations"][1]["compatibility_score"]
     assert "Python" in body["recommendations"][0]["matched_skills"]
+    assert body["recommendations"][0]["missing_skills"] == []
+    assert "Java" in body["recommendations"][1]["missing_skills"]
+
+
+def test_match_jobs_supports_search_title_without_candidate_skills():
+    response = client.post(
+        "/api/ai/match-jobs",
+        json={
+            "candidate": {"preferred_job_titles": ["Product Designer"]},
+            "jobs": [
+                {
+                    "id": "job-1",
+                    "title": "Product Designer",
+                    "description": "Design digital product experiences.",
+                },
+                {
+                    "id": "job-2",
+                    "title": "Warehouse Associate",
+                    "description": "Prepare and ship customer orders.",
+                },
+            ],
+            "limit": 2,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["recommendations"][0]["id"] == "job-1"
+    assert body["recommendations"][0]["compatibility_score"] > body["recommendations"][1]["compatibility_score"]
 
 
 def test_match_jobs_rejects_empty_job_list():

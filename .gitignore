@@ -5,3 +5,5 @@
 .env
 database/*.mv.db
 database/*.trace.db
+test-results/
+playwright-report/

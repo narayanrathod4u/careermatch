@@ -72,6 +72,14 @@ public class JobService {
         Specification<Job> specification = buildSpecification(
                 query, location, category, remoteOnly, workplaces, experiences);
         Page<Job> result = jobRepository.findAll(specification, pageable);
+        boolean locationBroadened = false;
+        if (result.getTotalElements() == 0 && query != null && !query.isBlank()
+                && location != null && !location.isBlank()) {
+            specification = buildSpecification(
+                    query, null, category, remoteOnly, workplaces, experiences);
+            result = jobRepository.findAll(specification, pageable);
+            locationBroadened = result.getTotalElements() > 0;
+        }
         List<JobResponse> items = result.getContent().stream().map(JobResponse::from).toList();
         return new JobSearchResponse(
                 items,
@@ -80,7 +88,10 @@ public class JobService {
                 result.getTotalElements(),
                 result.hasNext(),
                 "sample",
-                "Showing illustrative sample roles only. Set ADZUNA_APP_ID and ADZUNA_APP_KEY to enable live job listings.");
+                locationBroadened,
+                locationBroadened
+                        ? "No sample role matched that exact location. Showing matching sample roles in other locations; configure Adzuna for live nearby listings."
+                        : "Showing illustrative sample roles only. Set ADZUNA_APP_ID and ADZUNA_APP_KEY to enable live job listings.");
     }
 
     @Transactional(readOnly = true)

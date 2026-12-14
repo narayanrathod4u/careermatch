@@ -9,5 +9,6 @@ public record JobSearchResponse(
         long total,
         boolean hasMore,
         String source,
+        boolean locationBroadened,
         String notice) {
 }

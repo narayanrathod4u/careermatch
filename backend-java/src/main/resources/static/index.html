@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f6f7f4">
     <meta name="description" content="Find thoughtful career opportunities with CareerMatch. Search roles, explore companies, and save jobs for later.">
     <title>CareerMatch — Find work that fits</title>
-    <link rel="stylesheet" href="/css/app.css">
-    <script src="/js/app.js" defer></script>
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <script src="/js/app.js?v=6" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -25,6 +25,7 @@
         <nav class="main-nav" aria-label="Main navigation">
             <a class="nav-link nav-link--active" href="#open-roles">Find a job</a>
             <a class="nav-link" href="#how-it-works">How it works</a>
+            <a class="nav-link" href="#cv-builder">Build a CV</a>
         </nav>
         <div class="header-actions">
             <span class="api-indicator" id="api-indicator" data-state="checking" role="status">
@@ -35,6 +36,7 @@
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.75h10v13L10 13.5l-5 3.25v-13Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                 Saved <span class="saved-count" id="saved-count">0</span>
             </button>
+            <button class="button button--outline header-account-access" id="account-access" type="button" aria-haspopup="dialog">Sign in</button>
             <a class="button button--primary header-cta" href="#open-roles">Explore jobs <span aria-hidden="true">↗</span></a>
         </div>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation">
@@ -44,6 +46,8 @@
     <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation" hidden>
         <a href="#open-roles">Find a job</a>
         <a href="#how-it-works">How it works</a>
+        <a href="#cv-builder">Build a CV</a>
+        <button id="mobile-account-access" type="button">Sign in to your account</button>
         <button id="mobile-saved-toggle" type="button">View saved jobs</button>
     </nav>
 </header>
@@ -79,6 +83,13 @@
                         Search jobs <span aria-hidden="true">→</span>
                     </button>
                 </form>
+                <label class="match-profile" for="candidate-skills">
+                    <span class="match-profile-label">Personalize your matches <span>Optional</span></span>
+                    <input id="candidate-skills" name="skills" type="text" maxlength="500"
+                        placeholder="Add skills, separated by commas (e.g. Java, Spring, SQL)"
+                        autocomplete="off">
+                    <span class="match-profile-help">Python compares your skills with each role and explains the fit.</span>
+                </label>
                 <div class="hero-footnote">
                     <span class="live-dot" aria-hidden="true"></span>
                     <span>Thoughtful opportunities for your next chapter</span>
@@ -105,12 +116,29 @@
         </div>
     </section>
 
+    <section class="account-dashboard content-width" id="account-dashboard" aria-labelledby="account-dashboard-title" hidden>
+        <div>
+            <p class="eyebrow section-eyebrow">Your CareerMatch account</p>
+            <h2 id="account-dashboard-title">Welcome, <span id="account-email"></span><span class="heading-period">.</span></h2>
+            <p class="section-subtitle" id="account-details"></p>
+            <p class="account-cv-status" id="account-cv-status" role="status"></p>
+        </div>
+        <div class="account-dashboard-actions">
+            <button class="button button--outline" id="download-account-cv" type="button" disabled>Download saved PDF</button>
+            <button class="button button--quiet" id="account-logout" type="button">Sign out</button>
+        </div>
+    </section>
+    <p class="account-login-notice content-width" id="account-login-notice" role="status" hidden>
+        Sign in to open your account dashboard and saved CV.
+        <button class="text-button" id="dashboard-sign-in" type="button">Sign in</button>
+    </p>
+
     <section class="discovery-section content-width" id="open-roles" aria-labelledby="jobs-title">
         <div class="section-heading">
             <div>
                 <p class="eyebrow section-eyebrow">The right opportunity is out there</p>
-                <h2 id="jobs-title">Roles worth a closer look<span class="heading-period">.</span></h2>
-                <p class="section-subtitle">A considered collection of roles to get your search moving.</p>
+                <h2 id="jobs-title"><span id="jobs-title-text">Jobs matching your search</span><span class="heading-period">.</span></h2>
+                <p class="section-subtitle" id="jobs-subtitle">Search by role or location to see relevant opportunities and their details below.</p>
             </div>
             <span class="demo-label" id="listing-source-badge"><span aria-hidden="true">✳</span> Loading listings</span>
         </div>
@@ -163,6 +191,7 @@
                         </select>
                     </label>
                 </div>
+                <p class="match-status" id="match-status" role="status" aria-live="polite" hidden></p>
                 <div class="job-list" id="job-list"></div>
                 <div class="error-state" id="error-state" role="alert" hidden>
                     <span class="empty-icon" aria-hidden="true">!</span>
@@ -188,8 +217,8 @@
         <div class="career-catalog-heading">
             <div>
                 <p class="eyebrow section-eyebrow">Explore more possibilities</p>
-                <h2 id="career-catalog-title">Career and skills catalog<span class="heading-period">.</span></h2>
-                <p class="section-subtitle">Browse searchable industries, job titles, skills, experience levels, employment types, and work styles. Catalog entries are not job vacancies.</p>
+                <h2 id="career-catalog-title">Career, skills, and locations catalog<span class="heading-period">.</span></h2>
+                <p class="section-subtitle">Browse searchable industries, job titles, skills, experience levels, employment types, work styles, and global city and country locations. Location entries are not job vacancies.</p>
             </div>
             <span class="career-catalog-count" id="career-catalog-count">Loading catalog…</span>
         </div>
@@ -229,6 +258,109 @@
         </div>
     </section>
 
+    <section class="cv-builder-section content-width" id="cv-builder" aria-labelledby="cv-builder-title">
+        <div class="career-catalog-heading cv-builder-heading">
+            <div>
+                <p class="eyebrow section-eyebrow">Make your experience stand out</p>
+                <h2 id="cv-builder-title">Build a professional CV<span class="heading-period">.</span></h2>
+                <p class="section-subtitle">Add your details and see a clean, recruiter-friendly CV take shape. Print it or save it as a PDF when you are ready.</p>
+            </div>
+            <span class="career-catalog-count">Private to this browser</span>
+        </div>
+        <div class="cv-builder-grid">
+            <form class="cv-form" id="cv-form">
+                <section class="cv-form-card" aria-labelledby="cv-contact-title">
+                    <h3 id="cv-contact-title">Your professional profile</h3>
+                    <div class="cv-form-grid">
+                        <label class="form-field cv-field--wide">
+                            <span>Full name <span aria-hidden="true">*</span></span>
+                            <input name="fullName" autocomplete="name" maxlength="120" placeholder="Jordan Taylor" required>
+                        </label>
+                        <label class="form-field cv-field--wide">
+                            <span>Professional headline <span aria-hidden="true">*</span></span>
+                            <input name="headline" maxlength="160" placeholder="Product Designer | UX and Design Systems" required>
+                        </label>
+                        <label class="form-field">
+                            <span>Email</span>
+                            <input name="email" type="email" autocomplete="email" maxlength="254" placeholder="jordan@example.com">
+                        </label>
+                        <label class="form-field">
+                            <span>Phone</span>
+                            <input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+1 555 123 4567">
+                        </label>
+                        <label class="form-field">
+                            <span>Location</span>
+                            <input name="location" autocomplete="address-level2" maxlength="120" placeholder="City, Country">
+                        </label>
+                        <label class="form-field">
+                            <span>LinkedIn</span>
+                            <input name="linkedin" type="url" maxlength="300" placeholder="https://linkedin.com/in/yourname">
+                        </label>
+                        <label class="form-field cv-field--wide">
+                            <span>Portfolio or website</span>
+                            <input name="website" type="url" maxlength="300" placeholder="https://yourportfolio.com">
+                        </label>
+                        <label class="form-field cv-field--wide">
+                            <span>Professional summary</span>
+                            <textarea name="summary" maxlength="1200" placeholder="Summarize your expertise, strengths, and the value you bring in 2–4 sentences."></textarea>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="cv-form-card" aria-labelledby="cv-experience-title">
+                    <div class="cv-form-card-heading">
+                        <h3 id="cv-experience-title">Experience</h3>
+                        <button class="cv-add-button" id="add-cv-experience" type="button">+ Add role</button>
+                    </div>
+                    <div class="cv-entry-list" id="cv-experience-list"></div>
+                </section>
+
+                <section class="cv-form-card" aria-labelledby="cv-education-title">
+                    <div class="cv-form-card-heading">
+                        <h3 id="cv-education-title">Education</h3>
+                        <button class="cv-add-button" id="add-cv-education" type="button">+ Add education</button>
+                    </div>
+                    <div class="cv-entry-list" id="cv-education-list"></div>
+                </section>
+
+                <section class="cv-form-card" aria-labelledby="cv-skills-title">
+                    <h3 id="cv-skills-title">Skills and certifications</h3>
+                    <div class="cv-form-grid">
+                        <label class="form-field cv-field--wide">
+                            <span>Key skills</span>
+                            <textarea name="skills" maxlength="800" placeholder="Add skills separated by commas (e.g. Figma, UX research, prototyping)"></textarea>
+                        </label>
+                        <label class="form-field cv-field--wide">
+                            <span>Certifications</span>
+                            <textarea name="certifications" maxlength="800" placeholder="Add certifications separated by commas or new lines"></textarea>
+                        </label>
+                    </div>
+                </section>
+
+                <div class="cv-form-actions">
+                    <button class="button button--primary" type="submit">Print or save as PDF <span aria-hidden="true">↓</span></button>
+                    <button class="button button--outline" id="save-cv-to-account" type="button" hidden>Save CV to account</button>
+                    <p>CV details stay in this browser unless you save them to your signed-in account.</p>
+                </div>
+                <div class="cv-account-upload" id="cv-account-upload" hidden>
+                    <label class="form-field">
+                        <span>Optional PDF copy (up to 5 MB)</span>
+                        <input id="account-cv-pdf" type="file" accept=".pdf,application/pdf">
+                    </label>
+                    <button class="button button--outline" id="upload-cv-pdf" type="button">Save PDF to account</button>
+                </div>
+            </form>
+
+            <div class="cv-preview-column">
+                <div class="cv-preview-toolbar">
+                    <span>Live preview</span>
+                    <span>US Letter print layout</span>
+                </div>
+                <article class="cv-preview" id="cv-preview" aria-label="CV preview" aria-live="polite"></article>
+            </div>
+        </div>
+    </section>
+
     <section class="closing-cta content-width" aria-labelledby="closing-title">
         <div class="closing-mark" aria-hidden="true">✳</div>
         <div><p class="eyebrow">Your next move can feel different</p><h2 id="closing-title">Make room for work that works for you.</h2></div>
@@ -253,6 +385,42 @@
         <button class="dialog-close" id="dialog-close" type="button" aria-label="Close job details">×</button>
     </div>
     <div id="dialog-content"></div>
+</dialog>
+<dialog class="account-dialog" id="account-dialog" aria-labelledby="account-dialog-title">
+    <div class="account-dialog-header">
+        <div>
+            <p class="eyebrow section-eyebrow">CareerMatch account</p>
+            <h2 id="account-dialog-title">Welcome back</h2>
+        </div>
+        <button class="dialog-close" id="account-dialog-close" type="button" aria-label="Close account dialog">×</button>
+    </div>
+    <div class="account-auth-tabs" id="account-auth-tabs" role="tablist" aria-label="Account access">
+        <button class="account-auth-tab is-active" id="account-login-tab" type="button" role="tab" aria-selected="true" aria-controls="account-login-form" data-auth-mode="login">Sign in</button>
+        <button class="account-auth-tab" id="account-signup-tab" type="button" role="tab" aria-selected="false" aria-controls="account-signup-form" data-auth-mode="signup">Create account</button>
+    </div>
+    <form class="account-auth-form" id="account-login-form">
+        <label class="form-field">
+            <span>Email address</span>
+            <input id="account-login-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+        </label>
+        <label class="form-field">
+            <span>Password</span>
+            <input id="account-login-password" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button button--primary" type="submit">Sign in to your account</button>
+    </form>
+    <form class="account-auth-form" id="account-signup-form" hidden>
+        <label class="form-field">
+            <span>Email address</span>
+            <input name="email" type="email" maxlength="254" autocomplete="email" required>
+        </label>
+        <label class="form-field">
+            <span>Password (12 characters minimum)</span>
+            <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+        </label>
+        <button class="button button--primary" type="submit">Create account</button>
+    </form>
+    <p class="account-auth-feedback" id="account-auth-feedback" role="status" aria-live="polite"></p>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>

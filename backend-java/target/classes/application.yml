@@ -16,7 +16,6 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
-
 careermatch:
   ai:
     base-url: ${CAREERMATCH_AI_BASE_URL:http://127.0.0.1:8001}
@@ -25,6 +24,5 @@ careermatch:
     app-id: ${ADZUNA_APP_ID:}
     app-key: ${ADZUNA_APP_KEY:}
     countries: ${ADZUNA_COUNTRIES:au,at,be,br,ca,de,es,fr,gb,in,it,mx,nl,nz,pl,ru,sg,za,us}
-
 server:
   port: 8080

@@ -27,4 +27,34 @@
                  splitStatements="true"
                  stripComments="true"/>
     </changeSet>
+    <changeSet id="5-create-worldwide-location-catalog" author="careermatch">
+        <sqlFile path="V5__create_worldwide_location_catalog.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="true"
+                 stripComments="true"/>
+    </changeSet>
+    <changeSet id="6-specify-sample-job-locations" author="careermatch">
+        <sqlFile path="V6__specify_sample_job_locations.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="true"
+                 stripComments="true"/>
+    </changeSet>
+    <changeSet id="7-create-user-accounts-and-cvs" author="careermatch">
+        <sqlFile path="V7__create_user_accounts_and_cvs.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="true"
+                 stripComments="true"/>
+    </changeSet>
+    <changeSet id="8-remove-desktop-login-tickets" author="careermatch">
+        <sqlFile path="V8__remove_desktop_login_tickets.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="true"
+                 stripComments="true"/>
+    </changeSet>
+    <changeSet id="9-simplify-email-password-accounts" author="careermatch">
+        <sqlFile path="V9__simplify_email_password_accounts.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="true"
+                 stripComments="true"/>
+    </changeSet>
 </databaseChangeLog>

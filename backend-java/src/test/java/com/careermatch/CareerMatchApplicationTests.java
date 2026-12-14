@@ -27,6 +27,7 @@ import com.careermatch.repository.JobRepository;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -61,6 +62,15 @@ class CareerMatchApplicationTests {
         assertTrue(response.getBody().contains("id=\"role-search\""));
         assertTrue(response.getBody().contains("id=\"career-search-suggestions\""));
         assertTrue(response.getBody().contains("id=\"location-search-suggestions\""));
+        assertTrue(response.getBody().contains("id=\"candidate-skills\""));
+        assertTrue(response.getBody().contains("/js/app.js?v=6"));
+        assertTrue(response.getBody().contains("id=\"account-access\""));
+        assertTrue(response.getBody().contains("id=\"account-login-form\""));
+        assertTrue(response.getBody().contains("id=\"account-signup-form\""));
+        assertTrue(response.getBody().contains("id=\"account-login-email\""));
+        assertFalse(response.getBody().contains("id=\"account-verify-form\""));
+        assertTrue(response.getBody().contains("id=\"cv-builder\""));
+        assertTrue(response.getBody().contains("id=\"match-status\""));
         assertTrue(response.getBody().contains("id=\"job-list\""));
         assertTrue(response.getBody().contains("id=\"empty-message\""));
     }
@@ -75,8 +85,11 @@ class CareerMatchApplicationTests {
         assertNotNull(styles.getBody());
         assertNotNull(script.getBody());
         assertTrue(styles.getBody().contains(".jobs-layout"));
+        assertTrue(styles.getBody().contains(".job-match-insight"));
         assertTrue(script.getBody().contains("async function loadJobs"));
         assertTrue(script.getBody().contains("/api/saved-jobs"));
+        assertTrue(script.getBody().contains("/api/ai/match-jobs"));
+        assertTrue(script.getBody().contains("/api/ai/health"));
         assertTrue(script.getBody().contains("name=\"storageConsent\""));
     }
 
@@ -91,6 +104,19 @@ class CareerMatchApplicationTests {
         assertTrue(response.getBody().toString().contains("Software Developer"));
         assertTrue(response.getBody().toString().contains("Communication Skills"));
         assertTrue(response.getBody().toString().contains("Hybrid"));
+    }
+
+    @Test
+    void worldwideLocationCatalogIncludesCitiesAndCountries() {
+        ResponseEntity<JsonNode> response = restTemplate.getForEntity("/api/locations", JsonNode.class);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isArray());
+        assertTrue(response.getBody().size() > 100);
+        assertTrue(response.getBody().toString().contains("Bengaluru, Karnataka, India"));
+        assertTrue(response.getBody().toString().contains("London, England, United Kingdom"));
+        assertTrue(response.getBody().toString().contains("\"type\":\"country\""));
     }
 
     @Test
@@ -125,6 +151,24 @@ class CareerMatchApplicationTests {
     }
 
     @Test
+    void sampleJobsIncludeSpecificCityAndCountryLocations() {
+        ResponseEntity<JsonNode> response = restTemplate.getForEntity(
+                "/api/jobs?size=50",
+                JsonNode.class);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        JsonNode items = response.getBody().path("items");
+        assertTrue(items.size() >= 6);
+        assertTrue(items.toString().contains("New York, NY, United States"));
+        assertTrue(items.toString().contains("San Francisco, CA, United States"));
+        assertTrue(items.toString().contains("Boston, MA, United States"));
+        assertTrue(items.toString().contains("Austin, TX, United States"));
+        assertTrue(items.toString().contains("Chicago, IL, United States"));
+        assertTrue(items.toString().contains("Seattle, WA, United States"));
+    }
+
+    @Test
     void jobSearchFindsSkillsAndDescriptionText() {
         ResponseEntity<JsonNode> response = restTemplate.getForEntity(
                 "/api/jobs?query=React&size=6",
@@ -140,6 +184,25 @@ class CareerMatchApplicationTests {
         assertEquals(HttpStatus.OK, descriptionResponse.getStatusCode());
         assertNotNull(descriptionResponse.getBody());
         assertEquals("stripe-frontend-engineer", descriptionResponse.getBody().path("items").get(0).path("id").asText());
+    }
+
+    @Test
+    void jobSearchShowsRelatedSampleRolesWhenTheExactLocationHasNoMatch() {
+        ResponseEntity<JsonNode> response = restTemplate.getForEntity(
+                "/api/jobs?query={query}&location={location}&size=6",
+                JsonNode.class,
+                "Content Design Lead",
+                "San Francisco");
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().path("locationBroadened").asBoolean());
+        assertEquals(1, response.getBody().path("total").asInt());
+        assertEquals(
+                "notion-content-strategist",
+                response.getBody().path("items").get(0).path("id").asText());
+        assertTrue(response.getBody().path("items").get(0).path("location").asText().contains("Boston"));
+        assertTrue(response.getBody().path("notice").asText().contains("other locations"));
     }
 
     @Test

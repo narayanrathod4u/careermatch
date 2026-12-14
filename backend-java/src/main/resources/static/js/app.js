@@ -8,6 +8,7 @@ const elements = {
     locationSearchField: document.getElementById("location-search-field"),
     locationSearch: document.getElementById("location-search"),
     locationSearchSuggestions: document.getElementById("location-search-suggestions"),
+    candidateSkills: document.getElementById("candidate-skills"),
     categoryFilter: document.getElementById("category-filter"),
     remoteFilter: document.getElementById("remote-filter"),
     sortSelect: document.getElementById("sort-select"),
@@ -34,13 +35,39 @@ const elements = {
     listingSource: document.getElementById("listing-source"),
     listingSourceBadge: document.getElementById("listing-source-badge"),
     listingNotice: document.getElementById("listing-notice"),
+    jobsTitle: document.getElementById("jobs-title-text"),
+    jobsSubtitle: document.getElementById("jobs-subtitle"),
+    matchStatus: document.getElementById("match-status"),
     salarySortOption: document.querySelector('#sort-select option[value="salary"]'),
     recommendedSortOption: document.querySelector('#sort-select option[value="recommended"]'),
     careerCatalogSearch: document.getElementById("career-catalog-search"),
     careerCatalogCount: document.getElementById("career-catalog-count"),
     careerCatalogGroups: document.getElementById("career-catalog-groups"),
     careerCatalogError: document.getElementById("career-catalog-error"),
-    industrySuggestions: document.getElementById("industry-suggestions")
+    industrySuggestions: document.getElementById("industry-suggestions"),
+    cvForm: document.getElementById("cv-form"),
+    cvExperienceList: document.getElementById("cv-experience-list"),
+    cvEducationList: document.getElementById("cv-education-list"),
+    cvPreview: document.getElementById("cv-preview"),
+    accountDashboard: document.getElementById("account-dashboard"),
+    accountEmail: document.getElementById("account-email"),
+    accountDetails: document.getElementById("account-details"),
+    accountCvStatus: document.getElementById("account-cv-status"),
+    accountLoginNotice: document.getElementById("account-login-notice"),
+    dashboardSignIn: document.getElementById("dashboard-sign-in"),
+    accountAccess: document.getElementById("account-access"),
+    mobileAccountAccess: document.getElementById("mobile-account-access"),
+    accountDialog: document.getElementById("account-dialog"),
+    accountDialogTitle: document.getElementById("account-dialog-title"),
+    accountDialogClose: document.getElementById("account-dialog-close"),
+    accountAuthTabs: document.getElementById("account-auth-tabs"),
+    accountAuthFeedback: document.getElementById("account-auth-feedback"),
+    accountLoginForm: document.getElementById("account-login-form"),
+    accountSignupForm: document.getElementById("account-signup-form"),
+    saveCvToAccount: document.getElementById("save-cv-to-account"),
+    cvAccountUpload: document.getElementById("cv-account-upload"),
+    accountCvPdf: document.getElementById("account-cv-pdf"),
+    downloadAccountCv: document.getElementById("download-account-cv")
 };
 
 const savedStorageKey = "careermatch-visitor-id";
@@ -58,6 +85,8 @@ let requestSequence = 0;
 let searchTimer;
 let toastTimer;
 let careerCatalogEntries = [];
+let locationCatalogEntries = [];
+let currentAccount = null;
 const knownJobLocations = new Set();
 const roleAutocomplete = {
     idPrefix: "career-suggestion",
@@ -128,7 +157,9 @@ async function requestJson(url, options = {}) {
         }
     }
     if (!response.ok) {
-        throw new Error(body?.detail || body?.message || `Request failed (${response.status}).`);
+        const error = new Error(body?.detail || body?.message || `Request failed (${response.status}).`);
+        error.status = response.status;
+        throw error;
     }
     return body;
 }
@@ -161,6 +192,14 @@ function renderJob(job) {
         ? "Early career"
         : job.experience === "Not specified" ? "Experience not listed" : `${escapeHtml(job.experience)}-level`;
     const workplace = job.workplace === "Not specified" ? "Work style not listed" : escapeHtml(job.workplace);
+    const matchInsight = job.aiMatch
+        ? `<div class="job-match-insight">
+               <span class="job-match-score">${job.aiMatch.compatibility_score}% Python fit estimate</span>
+               <span>${escapeHtml(job.aiMatch.matched_skills.length
+                   ? `Skills match: ${job.aiMatch.matched_skills.slice(0, 3).join(", ")}`
+                   : job.aiMatch.explanation[0] || "Ranked against your search preferences.")}</span>
+           </div>`
+        : "";
     return `
         <article class="job-card" data-job-id="${id}">
             <div class="job-card-top">
@@ -177,6 +216,7 @@ function renderJob(job) {
             </div>
             <h3 class="job-title"><button type="button" data-view-job="${id}">${title}</button></h3>
             <p class="job-summary">${escapeHtml(job.summary)}</p>
+            ${matchInsight}
             <div class="job-tags">
                 <span class="job-tag">${escapeHtml(job.type)}</span>
                 <span class="job-tag">${workplace}</span>
@@ -274,6 +314,59 @@ function buildSearchParams(page) {
     return params;
 }
 
+function getCandidateSkills() {
+    return [...new Set(elements.candidateSkills.value
+        .split(/[,\n;]+/)
+        .map((skill) => skill.trim())
+        .filter(Boolean))].slice(0, 30);
+}
+
+function updateResultsHeading() {
+    const query = elements.roleSearch.value.trim();
+    const location = elements.locationSearch.value.trim();
+    const skills = getCandidateSkills();
+    const heading = query && location
+        ? `Matches for ${query} in ${location}`
+        : query
+            ? `Matches for ${query}`
+            : location
+                ? `Jobs in ${location}`
+                : "Jobs matching your search";
+    elements.jobsTitle.textContent = skills.length ? `${heading} · personalized` : heading;
+    elements.jobsSubtitle.textContent = query || location || skills.length
+        ? "Relevant roles appear below with company, location, salary, and role details."
+        : "Search by role or location to see relevant opportunities and their details below.";
+}
+
+function buildMatchRequest(jobs) {
+    const query = elements.roleSearch.value.trim();
+    const location = elements.locationSearch.value.trim();
+    const jobPreference = query || elements.categoryFilter.value.trim();
+    const limitText = (value, limit) => String(value ?? "").slice(0, limit);
+    return {
+        candidate: {
+            skills: getCandidateSkills(),
+            location: location || null,
+            preferred_locations: location ? [location] : [],
+            preferred_job_titles: jobPreference ? [jobPreference] : []
+        },
+        jobs: jobs.map((job) => ({
+            id: limitText(job.id, 80),
+            title: limitText(job.title, 180),
+            company: limitText(job.company, 120),
+            location: limitText(job.location, 180),
+            workplace: limitText(job.workplace, 20),
+            category: limitText(job.category, 60),
+            experience: limitText(job.experience, 40),
+            employment_type: limitText(job.type, 30),
+            salary: limitText(job.salary, 40),
+            skills: Array.isArray(job.skills) ? job.skills : [],
+            description: limitText(job.description || job.summary, 5000)
+        })),
+        limit: Math.min(jobs.length, 50)
+    };
+}
+
 async function loadSavedJobs() {
     const response = await requestJson("/api/saved-jobs", { headers: visitorHeaders() });
     savedJobs = new Set(response.items.map((job) => job.id));
@@ -288,6 +381,7 @@ async function loadJobs(append = false) {
     activeRequest = controller;
     const sequence = ++requestSequence;
     const page = append ? currentPage + 1 : 0;
+    updateResultsHeading();
     elements.errorState.hidden = true;
     if (append) elements.loadMore.disabled = true;
 
@@ -308,6 +402,7 @@ async function loadJobs(append = false) {
             currentPage = 0;
             hasMoreJobs = false;
             updateSavedCount();
+            elements.matchStatus.hidden = true;
             displayJobs(filtered, filtered.length);
             return;
         }
@@ -315,15 +410,87 @@ async function loadJobs(append = false) {
         const response = await requestJson(`/api/jobs?${buildSearchParams(page)}`, { signal: controller.signal });
         if (sequence !== requestSequence) return;
         updateListingSource(response);
+        if (response.locationBroadened) {
+            elements.jobsSubtitle.textContent = response.notice;
+        } else {
+            updateResultsHeading();
+        }
         currentPage = response.page;
         hasMoreJobs = response.hasMore;
-        displayJobs(response.items, response.total, append);
+        let jobs = response.items;
+        const candidateSkills = getCandidateSkills();
+        const shouldPersonalize = Boolean(
+            elements.roleSearch.value.trim()
+            || elements.locationSearch.value.trim()
+            || elements.categoryFilter.value.trim()
+            || candidateSkills.length
+        );
+
+        if (shouldPersonalize && jobs.length) {
+            const previousJobs = append ? [...currentJobs] : [];
+            displayJobs(jobs, response.total, append);
+            elements.matchStatus.hidden = false;
+            elements.matchStatus.textContent = "Java found roles. Python is calculating fit estimates…";
+            try {
+                const matchResponse = await requestJson("/api/ai/match-jobs", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(buildMatchRequest(jobs)),
+                    signal: controller.signal
+                });
+                if (sequence !== requestSequence) return;
+                const recommendations = matchResponse?.recommendations;
+                if (!Array.isArray(recommendations) || recommendations.length !== jobs.length) {
+                    throw new Error("Python returned an incomplete match result.");
+                }
+                if (recommendations.some((match) => (
+                    typeof match.compatibility_score !== "number"
+                    || !Array.isArray(match.matched_skills)
+                    || !Array.isArray(match.missing_skills)
+                    || !Array.isArray(match.explanation)
+                ))) {
+                    throw new Error("Python returned invalid match details.");
+                }
+                const matches = new Map(recommendations.map((match) => [match.id, match]));
+                if (jobs.some((job) => !matches.has(job.id))) {
+                    throw new Error("Python match results did not line up with the Java job results.");
+                }
+                const rankedJobs = jobs.map((job, originalPosition) => ({
+                    ...job,
+                    aiMatch: matches.get(job.id),
+                    originalPosition
+                }));
+                rankedJobs.sort((first, second) => (
+                    second.aiMatch.compatibility_score - first.aiMatch.compatibility_score
+                    || first.originalPosition - second.originalPosition
+                ));
+                jobs = rankedJobs.map(({ originalPosition, ...job }) => job);
+                if (append) {
+                    currentJobs = [...previousJobs, ...jobs];
+                    elements.jobList.innerHTML = currentJobs.map(renderJob).join("");
+                } else {
+                    displayJobs(jobs, response.total);
+                }
+                elements.matchStatus.textContent = candidateSkills.length
+                    ? "Python fit estimates use your skills, job requirements, title, and location."
+                    : "Python fit estimates use the job title, role requirements, and location.";
+            } catch (matchError) {
+                if (matchError.name === "AbortError" || sequence !== requestSequence) return;
+                elements.matchStatus.textContent = `Python match insights are unavailable: ${matchError.message}. Java search results are still shown.`;
+            }
+        } else {
+            elements.matchStatus.hidden = true;
+            elements.matchStatus.textContent = "";
+            displayJobs(jobs, response.total, append);
+        }
+        if (sequence !== requestSequence) return;
     } catch (error) {
         if (error.name === "AbortError" || sequence !== requestSequence) return;
         elements.jobList.replaceChildren();
         elements.resultsCount.textContent = "";
         elements.emptyState.hidden = true;
         elements.loadMoreWrap.hidden = true;
+        elements.matchStatus.hidden = true;
         elements.errorMessage.textContent = error.message || "Check that the application and database are running, then try again.";
         elements.errorState.hidden = false;
     } finally {
@@ -337,6 +504,7 @@ async function loadJobs(append = false) {
 function resetFilters() {
     elements.roleSearch.value = "";
     elements.locationSearch.value = "";
+    elements.candidateSkills.value = "";
     elements.categoryFilter.value = "";
     elements.remoteFilter.checked = false;
     elements.sortSelect.value = "recommended";
@@ -445,6 +613,10 @@ function wireAutocomplete(control) {
 }
 
 function selectCareerEntry(entry) {
+    if (entry.type === "location") {
+        selectLocation(entry);
+        return;
+    }
     if (entry.type === "industry") {
         elements.categoryFilter.value = entry.label;
         elements.roleSearch.value = "";
@@ -472,7 +644,7 @@ function selectLocation(entry) {
 roleAutocomplete.getMatches = (query) => {
     const typeOrder = ["role", "industry", "skill", "level", "employment", "workstyle"];
     return careerCatalogEntries
-        .filter((entry) => entry.label.toLowerCase().includes(query))
+        .filter((entry) => entry.type !== "location" && entry.label.toLowerCase().includes(query))
         .sort((first, second) => {
             const firstStartsWithQuery = first.label.toLowerCase().startsWith(query);
             const secondStartsWithQuery = second.label.toLowerCase().startsWith(query);
@@ -483,10 +655,24 @@ roleAutocomplete.getMatches = (query) => {
         });
 };
 roleAutocomplete.select = selectCareerEntry;
-locationAutocomplete.getMatches = (query) => [...knownJobLocations]
+locationAutocomplete.getMatches = (query) => [...new Set([
+    ...locationCatalogEntries.map((entry) => entry.label),
+    ...knownJobLocations
+])]
     .filter((location) => location.toLowerCase().includes(query))
-    .sort((first, second) => first.localeCompare(second))
-    .map((location) => ({ label: location, groupName: "Matching job location" }));
+    .sort((first, second) => {
+        const firstStartsWithQuery = first.toLowerCase().startsWith(query);
+        const secondStartsWithQuery = second.toLowerCase().startsWith(query);
+        if (firstStartsWithQuery !== secondStartsWithQuery) return firstStartsWithQuery ? -1 : 1;
+        return first.localeCompare(second);
+    })
+    .slice(0, 8)
+    .map((location) => ({
+        label: location,
+        groupName: locationCatalogEntries.some((entry) => entry.label === location)
+            ? "Worldwide locations"
+            : "Matching job location"
+    }));
 locationAutocomplete.select = selectLocation;
 
 function openJobDetails(job) {
@@ -501,6 +687,18 @@ function openJobDetails(job) {
     const skillsContent = job.skills.length
         ? `<h3 class="dialog-section-title">A few things you’ll work with</h3>
            <div class="dialog-skills">${job.skills.map((skill) => `<span class="job-tag">${escapeHtml(skill)}</span>`).join("")}</div>`
+        : "";
+    const matchContent = job.aiMatch
+        ? `<div class="dialog-match-details">
+               <h3 class="dialog-section-title">Python fit estimate · ${job.aiMatch.compatibility_score}%</h3>
+               <ul>${job.aiMatch.explanation.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")}</ul>
+               ${job.aiMatch.matched_skills.length
+                   ? `<p><strong>Matched skills:</strong> ${job.aiMatch.matched_skills.map(escapeHtml).join(", ")}</p>`
+                   : ""}
+               ${job.aiMatch.missing_skills.length
+                   ? `<p><strong>Skills to build:</strong> ${job.aiMatch.missing_skills.map(escapeHtml).join(", ")}</p>`
+                   : ""}
+           </div>`
         : "";
     const applicationForm = job.sourceUrl ? "" : `
         <form class="application-form" id="application-form" hidden>
@@ -552,6 +750,7 @@ function openJobDetails(job) {
         <h3 class="dialog-section-title">About the role</h3>
         <p class="dialog-description">${escapeHtml(job.description)}</p>
         ${skillsContent}
+        ${matchContent}
         <div class="dialog-actions">
             ${applicationContent}
             <button class="button button--outline" type="button" data-save-job="${id}" aria-pressed="${savedJobs.has(job.id)}">${savedJobs.has(job.id) ? "Saved" : "Save for later"}</button>
@@ -678,11 +877,22 @@ function renderCareerCatalog() {
 }
 
 async function loadCareerCatalog() {
-    const entries = await requestJson("/api/career-catalog");
-    if (!Array.isArray(entries)) {
+    const [entries, locations] = await Promise.all([
+        requestJson("/api/career-catalog"),
+        requestJson("/api/locations")
+    ]);
+    if (!Array.isArray(entries) || !Array.isArray(locations)) {
         throw new Error("The career catalog response was invalid.");
     }
-    careerCatalogEntries = entries;
+    locationCatalogEntries = locations;
+    careerCatalogEntries = [
+        ...entries,
+        ...locations.map((location) => ({
+            type: "location",
+            groupName: "Worldwide locations",
+            label: location.label
+        }))
+    ];
     elements.industrySuggestions.innerHTML = entries
         .filter((entry) => entry.type === "industry")
         .map((entry) => `<option value="${escapeHtml(entry.label)}"></option>`)
@@ -690,6 +900,425 @@ async function loadCareerCatalog() {
     elements.careerCatalogError.hidden = true;
     renderCareerCatalog();
 }
+
+function addCvEntry(container, kind) {
+    const experienceFields = `
+        <label class="form-field"><span>Job title</span><input name="cvPosition" maxlength="160" placeholder="Senior Product Designer"></label>
+        <label class="form-field"><span>Company</span><input name="cvCompany" maxlength="160" placeholder="Company name"></label>
+        <label class="form-field"><span>Location</span><input name="cvWorkLocation" maxlength="120" placeholder="City, Country or Remote"></label>
+        <label class="form-field"><span>Dates</span><input name="cvWorkDates" maxlength="80" placeholder="2022 - Present"></label>
+        <label class="form-field cv-field--wide"><span>Key contributions</span><textarea name="cvDescription" maxlength="1600" placeholder="Add one achievement or responsibility per line. Start with action verbs and include measurable impact where possible."></textarea></label>`;
+    const educationFields = `
+        <label class="form-field"><span>Qualification</span><input name="cvQualification" maxlength="160" placeholder="BSc in Computer Science"></label>
+        <label class="form-field"><span>Institution</span><input name="cvInstitution" maxlength="160" placeholder="University or school"></label>
+        <label class="form-field"><span>Location</span><input name="cvStudyLocation" maxlength="120" placeholder="City, Country"></label>
+        <label class="form-field"><span>Dates</span><input name="cvStudyDates" maxlength="80" placeholder="2018 - 2022"></label>`;
+    const fields = kind === "experience" ? experienceFields : educationFields;
+    const label = kind === "experience" ? "Experience entry" : "Education entry";
+    container.insertAdjacentHTML("beforeend", `
+        <fieldset class="cv-entry" data-cv-entry="${kind}">
+            <legend class="sr-only">${label}</legend>
+            <button class="cv-remove-button" type="button" data-remove-cv-entry aria-label="Remove ${label.toLowerCase()}">Remove</button>
+            <div class="cv-form-grid">${fields}</div>
+        </fieldset>`);
+}
+
+function cvField(name) {
+    return elements.cvForm.querySelector(`[name="${name}"]`).value.trim();
+}
+
+function readCvEntries(container, fields) {
+    return [...container.querySelectorAll("[data-cv-entry]")].map((entry) => {
+        const values = {};
+        fields.forEach((field) => {
+            values[field.key] = entry.querySelector(`[name="${field.name}"]`).value.trim();
+        });
+        return values;
+    }).filter((entry) => Object.values(entry).some(Boolean));
+}
+
+function cvListItems(value) {
+    return value.split(/[\n,;]+/).map((item) => item.trim()).filter(Boolean);
+}
+
+function cvBullets(value) {
+    return value.split(/\n+/).map((item) => item.trim()).filter(Boolean);
+}
+
+function renderCvPreview() {
+    const name = cvField("fullName");
+    const headline = cvField("headline");
+    const summary = cvField("summary");
+    const contactDetails = [
+        cvField("email"),
+        cvField("phone"),
+        cvField("location"),
+        cvField("linkedin"),
+        cvField("website")
+    ].filter(Boolean);
+    const experience = readCvEntries(elements.cvExperienceList, [
+        { key: "position", name: "cvPosition" },
+        { key: "company", name: "cvCompany" },
+        { key: "location", name: "cvWorkLocation" },
+        { key: "dates", name: "cvWorkDates" },
+        { key: "description", name: "cvDescription" }
+    ]);
+    const education = readCvEntries(elements.cvEducationList, [
+        { key: "qualification", name: "cvQualification" },
+        { key: "institution", name: "cvInstitution" },
+        { key: "location", name: "cvStudyLocation" },
+        { key: "dates", name: "cvStudyDates" }
+    ]);
+    const skills = cvListItems(cvField("skills"));
+    const certifications = cvListItems(cvField("certifications"));
+    const renderExperience = (entry) => {
+        const bullets = cvBullets(entry.description);
+        const details = bullets.length
+            ? `<ul>${bullets.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+            : "";
+        const companyDetails = [entry.company, entry.location].filter(Boolean).join(" · ");
+        return `<div class="cv-preview-entry">
+            <div class="cv-preview-entry-heading">
+                <div><h4>${escapeHtml(entry.position || entry.company || "Experience")}</h4>
+                ${companyDetails ? `<p>${escapeHtml(companyDetails)}</p>` : ""}</div>
+                ${entry.dates ? `<span>${escapeHtml(entry.dates)}</span>` : ""}
+            </div>${details}
+        </div>`;
+    };
+    const renderEducation = (entry) => {
+        const institutionDetails = [entry.institution, entry.location].filter(Boolean).join(" · ");
+        return `<div class="cv-preview-entry">
+            <div class="cv-preview-entry-heading">
+                <div><h4>${escapeHtml(entry.qualification || entry.institution || "Education")}</h4>
+                ${institutionDetails ? `<p>${escapeHtml(institutionDetails)}</p>` : ""}</div>
+                ${entry.dates ? `<span>${escapeHtml(entry.dates)}</span>` : ""}
+            </div>
+        </div>`;
+    };
+    const sections = [
+        summary ? `<section class="cv-preview-section"><h3>Professional Summary</h3><p>${escapeHtml(summary)}</p></section>` : "",
+        experience.length ? `<section class="cv-preview-section"><h3>Experience</h3>${experience.map(renderExperience).join("")}</section>` : "",
+        education.length ? `<section class="cv-preview-section"><h3>Education</h3>${education.map(renderEducation).join("")}</section>` : "",
+        skills.length ? `<section class="cv-preview-section"><h3>Core Skills</h3><ul class="cv-preview-skills">${skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join("")}</ul></section>` : "",
+        certifications.length ? `<section class="cv-preview-section"><h3>Certifications</h3><ul>${certifications.map((certification) => `<li>${escapeHtml(certification)}</li>`).join("")}</ul></section>` : ""
+    ].filter(Boolean).join("");
+
+    elements.cvPreview.innerHTML = `
+        <header class="cv-preview-header">
+            <h2>${escapeHtml(name || "Your Name")}</h2>
+            <p class="cv-preview-headline">${escapeHtml(headline || "Professional Headline")}</p>
+            ${contactDetails.length
+                ? `<ul class="cv-preview-contact">${contactDetails.map((detail) => `<li>${escapeHtml(detail)}</li>`).join("")}</ul>`
+                : ""}
+        </header>
+        ${sections || '<p class="cv-preview-empty">Add your experience, education, and skills to complete your CV.</p>'}`;
+}
+
+function readCvData() {
+    return {
+        fullName: cvField("fullName"),
+        headline: cvField("headline"),
+        email: cvField("email"),
+        phone: cvField("phone"),
+        location: cvField("location"),
+        linkedin: cvField("linkedin"),
+        website: cvField("website"),
+        summary: cvField("summary"),
+        experience: readCvEntries(elements.cvExperienceList, [
+            { key: "position", name: "cvPosition" },
+            { key: "company", name: "cvCompany" },
+            { key: "location", name: "cvWorkLocation" },
+            { key: "dates", name: "cvWorkDates" },
+            { key: "description", name: "cvDescription" }
+        ]),
+        education: readCvEntries(elements.cvEducationList, [
+            { key: "qualification", name: "cvQualification" },
+            { key: "institution", name: "cvInstitution" },
+            { key: "location", name: "cvStudyLocation" },
+            { key: "dates", name: "cvStudyDates" }
+        ]),
+        skills: cvListItems(cvField("skills")),
+        certifications: cvListItems(cvField("certifications"))
+    };
+}
+
+function fillCvForm(data) {
+    ["fullName", "headline", "email", "phone", "location", "linkedin", "website", "summary"].forEach((field) => {
+        elements.cvForm.querySelector(`[name="${field}"]`).value = data[field] || "";
+    });
+    elements.cvForm.querySelector('[name="skills"]').value = Array.isArray(data.skills) ? data.skills.join(", ") : "";
+    elements.cvForm.querySelector('[name="certifications"]').value = Array.isArray(data.certifications)
+        ? data.certifications.join("\n")
+        : "";
+
+    const fillEntries = (container, kind, entries, fieldMap) => {
+        container.replaceChildren();
+        const values = Array.isArray(entries) ? entries : [];
+        if (!values.length) addCvEntry(container, kind);
+        values.forEach((value) => {
+            addCvEntry(container, kind);
+            const entry = container.lastElementChild;
+            Object.entries(fieldMap).forEach(([dataField, inputName]) => {
+                entry.querySelector(`[name="${inputName}"]`).value = value[dataField] || "";
+            });
+        });
+    };
+    fillEntries(elements.cvExperienceList, "experience", data.experience, {
+        position: "cvPosition",
+        company: "cvCompany",
+        location: "cvWorkLocation",
+        dates: "cvWorkDates",
+        description: "cvDescription"
+    });
+    fillEntries(elements.cvEducationList, "education", data.education, {
+        qualification: "cvQualification",
+        institution: "cvInstitution",
+        location: "cvStudyLocation",
+        dates: "cvStudyDates"
+    });
+    renderCvPreview();
+}
+
+function updateAccountDashboard(account) {
+    currentAccount = account;
+    elements.accountEmail.textContent = account.email;
+    elements.accountDetails.textContent = account.email;
+    elements.accountAccess.textContent = "My dashboard";
+    elements.mobileAccountAccess.textContent = "My dashboard";
+    elements.accountCvStatus.textContent = account.cvSaved
+        ? `Structured CV saved to your SQL account${account.cvPdfName ? ` · PDF: ${account.cvPdfName}` : ""}.`
+        : "No structured CV saved yet. Build one below and save it to your account.";
+    elements.accountDashboard.hidden = false;
+    elements.accountLoginNotice.hidden = true;
+    elements.saveCvToAccount.hidden = false;
+    elements.cvAccountUpload.hidden = false;
+    elements.downloadAccountCv.disabled = !account.cvPdfName;
+}
+
+async function loadAccountDashboard() {
+    try {
+        const account = await requestJson("/api/auth/session");
+        updateAccountDashboard(account);
+        if (account.cvSaved) {
+            const savedCv = await requestJson("/api/auth/cv");
+            fillCvForm(savedCv);
+        } else {
+            elements.cvForm.querySelector('[name="email"]').value = account.email;
+            renderCvPreview();
+        }
+    } catch (error) {
+        if (error.status === 401 && window.location.pathname.startsWith("/dashboard")) {
+            elements.accountLoginNotice.hidden = false;
+        } else if (error.status !== 401) {
+            showToast(error.message || "Could not load your account dashboard.");
+        }
+    }
+}
+
+function setAccountAuthFeedback(message, isError = false) {
+    elements.accountAuthFeedback.textContent = message;
+    elements.accountAuthFeedback.dataset.state = isError ? "error" : "success";
+}
+
+function setAccountAuthMode(mode) {
+    const isLogin = mode === "login";
+    const isSignup = mode === "signup";
+    elements.accountDialogTitle.textContent = isLogin ? "Welcome back" : "Create your account";
+    elements.accountAuthTabs.hidden = false;
+    elements.accountLoginForm.hidden = !isLogin;
+    elements.accountSignupForm.hidden = !isSignup;
+    document.querySelectorAll("[data-auth-mode]").forEach((tab) => {
+        const selected = tab.dataset.authMode === mode;
+        tab.classList.toggle("is-active", selected);
+        tab.setAttribute("aria-selected", String(selected));
+    });
+    setAccountAuthFeedback("");
+    if (isLogin) elements.accountLoginForm.elements.email.focus();
+    if (isSignup) elements.accountSignupForm.elements.email.focus();
+}
+
+function openAccountAccess() {
+    if (currentAccount) {
+        elements.accountDashboard.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+    }
+    if (!elements.accountDialog.open) {
+        elements.accountDialog.showModal();
+        setAccountAuthMode("login");
+    }
+}
+
+async function submitAccountLogin(event) {
+    event.preventDefault();
+    const form = new FormData(elements.accountLoginForm);
+    try {
+        await requestJson("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: form.get("email"),
+                password: form.get("password")
+            })
+        });
+        elements.accountLoginForm.reset();
+        elements.accountDialog.close();
+        await loadAccountDashboard();
+        showToast("You are signed in to CareerMatch.");
+    } catch (error) {
+        setAccountAuthFeedback(error.message || "Could not sign in.", true);
+    }
+}
+
+async function submitAccountSignup(event) {
+    event.preventDefault();
+    const form = new FormData(elements.accountSignupForm);
+    try {
+        const response = await requestJson("/api/auth/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: form.get("email"),
+                password: form.get("password")
+            })
+        });
+        elements.accountLoginForm.elements.email.value = form.get("email");
+        elements.accountSignupForm.reset();
+        setAccountAuthMode("login");
+        setAccountAuthFeedback(response.message || "Your account was created. Sign in to continue.");
+    } catch (error) {
+        setAccountAuthFeedback(error.message || "Could not create your account.", true);
+    }
+}
+
+async function saveCvToAccount() {
+    try {
+        await requestJson("/api/auth/cv", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(readCvData())
+        });
+        updateAccountDashboard({ ...currentAccount, cvSaved: true });
+        showToast("Your CV is saved in your account database.");
+    } catch (error) {
+        showToast(error.message || "Could not save your CV.");
+    }
+}
+
+async function uploadAccountCvPdf() {
+    const file = elements.accountCvPdf.files[0];
+    if (!file) {
+        showToast("Choose a PDF file to upload.");
+        return;
+    }
+    try {
+        await validateResume(file);
+        const formData = new FormData();
+        formData.append("cv", file);
+        const response = await requestJson("/api/auth/cv/pdf", {
+            method: "POST",
+            body: formData
+        });
+        updateAccountDashboard({ ...currentAccount, cvPdfName: file.name });
+        showToast(response.message);
+    } catch (error) {
+        showToast(error.message || "Could not upload the PDF CV.");
+    }
+}
+
+async function downloadAccountCvPdf() {
+    try {
+        const response = await fetch("/api/auth/cv/pdf");
+        if (!response.ok) {
+            let message = `Request failed (${response.status}).`;
+            try {
+                const body = await response.json();
+                message = body.detail || body.message || message;
+            } catch {
+                message = "Could not download the saved PDF.";
+            }
+            throw new Error(message);
+        }
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = currentAccount?.cvPdfName || "career-match-cv.pdf";
+        link.click();
+        URL.revokeObjectURL(objectUrl);
+    } catch (error) {
+        showToast(error.message || "Could not download the saved PDF.");
+    }
+}
+
+async function signOutAccount() {
+    try {
+        await requestJson("/api/auth/logout", { method: "POST" });
+        currentAccount = null;
+        elements.accountAccess.textContent = "Sign in";
+        elements.mobileAccountAccess.textContent = "Sign in to your account";
+        elements.accountDashboard.hidden = true;
+        elements.accountLoginNotice.hidden = true;
+        elements.saveCvToAccount.hidden = true;
+        elements.cvAccountUpload.hidden = true;
+        elements.accountCvPdf.value = "";
+        elements.cvForm.reset();
+        elements.cvExperienceList.replaceChildren();
+        elements.cvEducationList.replaceChildren();
+        addCvEntry(elements.cvExperienceList, "experience");
+        addCvEntry(elements.cvEducationList, "education");
+        renderCvPreview();
+        showToast("You have signed out.");
+    } catch (error) {
+        showToast(error.message || "Could not sign out.");
+    }
+}
+
+elements.cvForm.addEventListener("input", renderCvPreview);
+elements.cvForm.addEventListener("change", renderCvPreview);
+document.getElementById("add-cv-experience").addEventListener("click", () => {
+    addCvEntry(elements.cvExperienceList, "experience");
+});
+document.getElementById("add-cv-education").addEventListener("click", () => {
+    addCvEntry(elements.cvEducationList, "education");
+});
+[elements.cvExperienceList, elements.cvEducationList].forEach((container) => {
+    container.addEventListener("click", (event) => {
+        const removeButton = event.target.closest("[data-remove-cv-entry]");
+        if (!removeButton) return;
+        removeButton.closest("[data-cv-entry]").remove();
+        renderCvPreview();
+    });
+});
+elements.cvForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    renderCvPreview();
+    window.print();
+});
+elements.saveCvToAccount.addEventListener("click", saveCvToAccount);
+document.getElementById("upload-cv-pdf").addEventListener("click", uploadAccountCvPdf);
+elements.downloadAccountCv.addEventListener("click", downloadAccountCvPdf);
+document.getElementById("account-logout").addEventListener("click", signOutAccount);
+elements.accountAccess.addEventListener("click", openAccountAccess);
+elements.mobileAccountAccess.addEventListener("click", () => {
+    elements.mobileMenu.hidden = true;
+    elements.menuToggle.setAttribute("aria-expanded", "false");
+    elements.menuToggle.setAttribute("aria-label", "Open navigation");
+    openAccountAccess();
+});
+elements.dashboardSignIn.addEventListener("click", openAccountAccess);
+elements.accountDialogClose.addEventListener("click", () => elements.accountDialog.close());
+elements.accountDialog.addEventListener("click", (event) => {
+    if (event.target === elements.accountDialog) elements.accountDialog.close();
+});
+elements.accountAuthTabs.addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-auth-mode]");
+    if (tab) setAccountAuthMode(tab.dataset.authMode);
+});
+elements.accountLoginForm.addEventListener("submit", submitAccountLogin);
+elements.accountSignupForm.addEventListener("submit", submitAccountSignup);
+addCvEntry(elements.cvExperienceList, "experience");
+addCvEntry(elements.cvEducationList, "education");
+renderCvPreview();
 
 elements.careerCatalogSearch.addEventListener("input", renderCareerCatalog);
 elements.careerCatalogGroups.addEventListener("click", (event) => {
@@ -712,6 +1341,7 @@ elements.searchForm.addEventListener("submit", (event) => {
 wireAutocomplete(roleAutocomplete);
 wireAutocomplete(locationAutocomplete);
 elements.categoryFilter.addEventListener("input", scheduleSearch);
+elements.candidateSkills.addEventListener("input", scheduleSearch);
 elements.remoteFilter.addEventListener("change", () => loadJobs());
 elements.sortSelect.addEventListener("change", () => loadJobs());
 document.querySelectorAll('input[name="workplace"], input[name="experience"]').forEach((input) => {
@@ -803,16 +1433,22 @@ elements.mobileMenu.addEventListener("click", (event) => {
     }
 });
 
-requestJson("/api/health")
-    .then((health) => {
-        const isHealthy = health.status === "UP" && health.database === "UP";
-        elements.apiIndicator.dataset.state = isHealthy ? "up" : "down";
-        elements.apiStatusText.textContent = isHealthy ? "Database connected" : "Database unavailable";
-    })
-    .catch(() => {
-        elements.apiIndicator.dataset.state = "down";
-        elements.apiStatusText.textContent = "Database unavailable";
-    });
+Promise.allSettled([
+    requestJson("/api/health"),
+    requestJson("/api/ai/health")
+]).then(([javaResult, pythonResult]) => {
+    const javaHealthy = javaResult.status === "fulfilled"
+        && javaResult.value.status === "UP"
+        && javaResult.value.database === "UP";
+    const pythonHealthy = pythonResult.status === "fulfilled"
+        && pythonResult.value.status === "ok";
+    elements.apiIndicator.dataset.state = javaHealthy
+        ? pythonHealthy ? "up" : "degraded"
+        : "down";
+    elements.apiStatusText.textContent = javaHealthy
+        ? pythonHealthy ? "Java + Python ready" : "Java ready · Python offline"
+        : "Java backend unavailable";
+});
 
 loadSavedJobs()
     .catch((error) => showToast(error.message || "Saved jobs are unavailable."))
@@ -824,3 +1460,5 @@ loadCareerCatalog().catch((error) => {
     elements.careerCatalogError.textContent = error.message || "Could not load the career catalog.";
     elements.careerCatalogError.hidden = false;
 });
+
+loadAccountDashboard();
